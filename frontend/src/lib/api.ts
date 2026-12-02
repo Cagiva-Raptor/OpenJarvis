@@ -16,27 +16,43 @@ export const isTauri = () => typeof window !== 'undefined' && !!window.__TAURI_I
 
 export type CloudKeyStatus = Record<string, boolean>;
 
+// Pseudo-tool name under which cloud provider keys are persisted. The server
+// declares these keys in TOOL_CREDENTIALS ("cloud") and injects them into its
+// environment, where cloud_router._load_keys() reads them.
+const CLOUD_KEY_TOOL = 'cloud';
+
 export async function getCloudKeyStatus(): Promise<CloudKeyStatus> {
-  if (!isTauri()) return {};
-  try {
-    const { invoke } = await import('@tauri-apps/api/core');
-    const rows = await invoke<Array<{ key: string; set: boolean }>>('get_cloud_key_status');
-    return Object.fromEntries(rows.map((row) => [row.key, row.set]));
-  } catch (e: any) {
-    throw new Error(e?.message ?? e ?? 'Failed to read cloud key status');
+  if (isTauri()) {
+    try {
+      const { invoke } = await import('@tauri-apps/api/core');
+      const rows = await invoke<Array<{ key: string; set: boolean }>>('get_cloud_key_status');
+      return Object.fromEntries(rows.map((row) => [row.key, row.set]));
+    } catch (e: any) {
+      throw new Error(e?.message ?? e ?? 'Failed to read cloud key status');
+    }
   }
+  // Browser session: the server exposes presence-only status (never values).
+  return await fetchToolCredentialStatus(CLOUD_KEY_TOOL);
 }
 
 export async function saveCloudKey(keyName: string, keyValue: string): Promise<void> {
-  if (!isTauri()) {
-    throw new Error('Cloud API keys can be saved in the desktop app only.');
+  if (isTauri()) {
+    try {
+      const { invoke } = await import('@tauri-apps/api/core');
+      await invoke('save_cloud_key', { keyName, keyValue });
+    } catch (e: any) {
+      throw new Error(e?.message ?? e ?? 'Failed to save cloud key');
+    }
+    return;
   }
-  try {
-    const { invoke } = await import('@tauri-apps/api/core');
-    await invoke('save_cloud_key', { keyName, keyValue });
-  } catch (e: any) {
-    throw new Error(e?.message ?? e ?? 'Failed to save cloud key');
+  await saveToolCredentials(CLOUD_KEY_TOOL, { [keyName]: keyValue });
+}
+
+export async function deleteCloudKey(keyName: string): Promise<void> {
+  if (isTauri()) {
+    return await saveCloudKey(keyName, '');
   }
+  await deleteToolCredential(CLOUD_KEY_TOOL, keyName);
 }
 
 // Cached API base URL fetched from the Tauri backend at startup.

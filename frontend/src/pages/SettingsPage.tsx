@@ -28,6 +28,7 @@ import {
   setInferenceSource,
   getCloudKeyStatus,
   saveCloudKey,
+  deleteCloudKey,
   fetchToolCredentialStatus,
   saveToolCredentials,
   deleteToolCredential,
@@ -75,23 +76,20 @@ function ApiKeyInput({
   const [hasKey, setHasKey] = useState(false);
   const [error, setError] = useState('');
   const desktopKeyStorage = isTauri();
-  const serverToolStorage = !desktopKeyStorage && !!toolName;
-  const canManage = desktopKeyStorage || serverToolStorage;
+  // Tool credential (e.g. TAVILY) vs. cloud provider key: both are persisted
+  // by the server, the former under its own tool, the latter under "cloud".
+  const useToolStorage = !desktopKeyStorage && !!toolName;
 
   const refresh = useCallback(async () => {
-    if (!canManage) {
-      setHasKey(false);
-      return;
-    }
     try {
-      const status = desktopKeyStorage
-        ? await getCloudKeyStatus()
-        : await fetchToolCredentialStatus(toolName!);
+      const status = useToolStorage
+        ? await fetchToolCredentialStatus(toolName!)
+        : await getCloudKeyStatus();
       setHasKey(!!status[keyName]);
     } catch {
       setHasKey(false);
     }
-  }, [canManage, desktopKeyStorage, keyName, toolName]);
+  }, [useToolStorage, keyName, toolName]);
 
   useEffect(() => {
     void refresh();
@@ -104,12 +102,10 @@ function ApiKeyInput({
     if (!next) return;
     setError('');
     try {
-      if (desktopKeyStorage) {
-        await saveCloudKey(keyName, next);
-      } else if (toolName) {
-        await saveToolCredentials(toolName, { [keyName]: next });
+      if (useToolStorage) {
+        await saveToolCredentials(toolName!, { [keyName]: next });
       } else {
-        return;
+        await saveCloudKey(keyName, next);
       }
       setValue('');
       setHasKey(true);
@@ -124,12 +120,10 @@ function ApiKeyInput({
   const remove = async () => {
     setError('');
     try {
-      if (desktopKeyStorage) {
-        await saveCloudKey(keyName, '');
-      } else if (toolName) {
-        await deleteToolCredential(toolName, keyName);
+      if (useToolStorage) {
+        await deleteToolCredential(toolName!, keyName);
       } else {
-        return;
+        await deleteCloudKey(keyName);
       }
       setValue('');
       setHasKey(false);
@@ -149,7 +143,6 @@ function ApiKeyInput({
         onChange={e => setValue(e.target.value)}
         onBlur={() => { if (value.trim()) void save(value); }}
         placeholder={hasKey ? (desktopKeyStorage ? 'Saved in secure storage' : 'Saved by local server') : placeholder}
-        disabled={!canManage}
         className="w-48 px-2 py-1 rounded text-xs"
         style={{ background: 'var(--color-bg)', border: '1px solid var(--color-border)', color: 'var(--color-text)' }} />
       {hasKey && (
@@ -169,20 +162,15 @@ function ApiKeyInput({
 
 function CloudProviderStatus({ label, keyName }: { label: string; keyName: string }) {
   const [hasKey, setHasKey] = useState(false);
-  const desktopKeyStorage = isTauri();
 
   const refresh = useCallback(async () => {
-    if (!desktopKeyStorage) {
-      setHasKey(false);
-      return;
-    }
     try {
       const status = await getCloudKeyStatus();
       setHasKey(!!status[keyName]);
     } catch {
       setHasKey(false);
     }
-  }, [desktopKeyStorage, keyName]);
+  }, [keyName]);
 
   useEffect(() => {
     void refresh();

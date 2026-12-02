@@ -69,6 +69,19 @@ TOOL_CREDENTIALS: dict[str, list[str]] = {
     "xmpp": ["XMPP_JID", "XMPP_PASSWORD"],
     "feishu": ["FEISHU_APP_ID", "FEISHU_APP_SECRET"],
     "nostr": ["NOSTR_PRIVATE_KEY"],
+    # Cloud provider keys for the chat router (``cloud_router._load_keys``).
+    # Not a tool: declared here so the Settings UI can persist them from a
+    # browser session through the regular credential endpoints. Values land in
+    # credentials.toml (0o600) and are injected into the environment at server
+    # startup, so the router picks them up without a restart.
+    "cloud": [
+        "OPENAI_API_KEY",
+        "ANTHROPIC_API_KEY",
+        "GEMINI_API_KEY",
+        "OPENROUTER_API_KEY",
+        "MINIMAX_API_KEY",
+        "ATLASCLOUD_API_KEY",
+    ],
 }
 
 
@@ -91,6 +104,17 @@ OPTIONAL_TOOL_CREDENTIALS: dict[str, frozenset[str]] = {
     # Recent USD releases, the USD calendar and every catalogue are keyless;
     # the key unlocks other currencies, full history and FX rates.
     "fx_macro_data": frozenset({"FXMACRODATA_API_KEY"}),
+    # Local models run without any of these; a key only unlocks cloud routing.
+    "cloud": frozenset(
+        {
+            "OPENAI_API_KEY",
+            "ANTHROPIC_API_KEY",
+            "GEMINI_API_KEY",
+            "OPENROUTER_API_KEY",
+            "MINIMAX_API_KEY",
+            "ATLASCLOUD_API_KEY",
+        }
+    ),
 }
 
 
