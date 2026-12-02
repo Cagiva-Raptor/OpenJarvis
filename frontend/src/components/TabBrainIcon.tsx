@@ -48,15 +48,13 @@ function drawFrame(ctx: CanvasRenderingContext2D, color: string, t: number) {
   ctx.globalAlpha = 1;
 }
 
-function ensureFaviconLink(): HTMLLinkElement {
-  let link = document.querySelector<HTMLLinkElement>('link[rel="icon"]');
-  if (!link) {
-    link = document.createElement('link');
-    link.rel = 'icon';
-    document.head.appendChild(link);
-  }
+function setFavicon(href: string) {
+  document.querySelectorAll<HTMLLinkElement>('link[rel="icon"]').forEach((el) => el.remove());
+  const link = document.createElement('link');
+  link.rel = 'icon';
   link.type = 'image/png';
-  return link;
+  link.href = href;
+  document.head.appendChild(link);
 }
 
 export function TabBrainIcon() {
@@ -79,13 +77,12 @@ export function TabBrainIcon() {
     canvasRef.current = canvas;
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
-    const link = ensureFaviconLink();
     const start = performance.now();
     let timer: number | undefined;
 
     const tick = () => {
       drawFrame(ctx, COLORS[stateRef.current], (performance.now() - start) / 1000);
-      link.href = canvas.toDataURL('image/png');
+      setFavicon(canvas.toDataURL('image/png'));
       timer = window.setTimeout(tick, FRAME_MS);
     };
     tick();
