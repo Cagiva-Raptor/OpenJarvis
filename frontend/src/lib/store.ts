@@ -18,6 +18,8 @@ import type { ManagedAgent } from './api';
 import { isEmbedOnlyModel } from './model-capabilities';
 import { serializeToolCallArguments } from './tool-call';
 
+export type VoiceState = 'idle' | 'recording' | 'transcribing';
+
 export interface CachedConnector {
   connector_id: string;
   display_name: string;
@@ -202,6 +204,8 @@ interface AppState {
   ) => void;
   setStreamState: (state: Partial<StreamState>) => void;
   resetStream: () => void;
+  voiceState: VoiceState;
+  setVoiceState: (state: VoiceState) => void;
 
   // Deep Research toggle
   deepResearch: boolean;
@@ -279,6 +283,7 @@ export const useAppStore = create<AppState>((set, get) => {
         ? initial.conversations[initial.activeId].messages
         : [],
     streamState: INITIAL_STREAM,
+    voiceState: 'idle',
 
     models: [],
     modelsLoading: true,
@@ -473,6 +478,10 @@ export const useAppStore = create<AppState>((set, get) => {
 
     resetStream: () => {
       set({ streamState: INITIAL_STREAM });
+    },
+
+    setVoiceState: (state: VoiceState) => {
+      set({ voiceState: state });
     },
 
     // ── Deep Research ─────────────────────────────────────────────

@@ -521,3 +521,34 @@ class GmailIMAPConnector(BaseConnector):
                 category="communication",
             ),
         ]
+
+
+@ConnectorRegistry.register("gmail_imap_2")
+class GmailIMAPSecondaryConnector(GmailIMAPConnector):
+    """Tweede Gmail-account via IMAP + app-wachtwoord.
+
+    Eigen credentials-bestand (gmail_imap_2.json), zodat het eerste account
+    niet wordt overschreven. Indexeert in dezelfde bron ``gmail``; de
+    chat-tools worden niet dubbel aangeboden (die blijven bij het eerste account).
+    """
+
+    connector_id = "gmail_imap_2"
+    display_name = "Gmail (IMAP) — tweede account"
+
+    def __init__(
+        self,
+        email_address: str = "",
+        app_password: str = "",
+        credentials_path: str = "",
+        **kwargs,
+    ) -> None:
+        super().__init__(
+            email_address,
+            app_password,
+            credentials_path
+            or str(DEFAULT_CONFIG_DIR / "connectors" / "gmail_imap_2.json"),
+            **kwargs,
+        )
+
+    def mcp_tools(self) -> List[ToolSpec]:
+        return []

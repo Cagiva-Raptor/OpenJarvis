@@ -1,5 +1,6 @@
 import { useState, useCallback, useRef, useEffect } from 'react';
 import { transcribeAudio, fetchSpeechHealth } from '../lib/api';
+import { useAppStore } from '../lib/store';
 
 export type SpeechState = 'idle' | 'recording' | 'transcribing';
 
@@ -10,6 +11,10 @@ export function useSpeech() {
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const chunksRef = useRef<Blob[]>([]);
   const streamRef = useRef<MediaStream | null>(null);
+
+  useEffect(() => {
+    useAppStore.getState().setVoiceState(state);
+  }, [state]);
 
   // Check if speech backend is available on mount
   useEffect(() => {
