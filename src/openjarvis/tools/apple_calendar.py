@@ -31,7 +31,14 @@ class CalendarUpcomingTool(BaseTool):
 
         days_ahead = max(0, int(params.get("days_ahead", 7)))
         connector = AppleCalendarConnector(days_ahead=days_ahead, days_behind=0)
-        documents = list(connector.sync())
+        try:
+            documents = list(connector.sync())
+        except RuntimeError as exc:
+            return ToolResult(
+                tool_name=self.tool_id,
+                content=str(exc),
+                success=False,
+            )
         return ToolResult(
             tool_name=self.tool_id,
             content="\n\n".join(document.content for document in documents)
@@ -73,7 +80,11 @@ class CalendarSearchTool(BaseTool):
         if conn is None:
             return ToolResult(
                 tool_name=self.tool_id,
-                content="Apple Calendar database is unavailable.",
+                content=(
+                    "Apple Calendar database is unavailable. Grant Full Disk "
+                    "Access to the program that runs OpenJarvis (System "
+                    "Settings → Privacy & Security → Full Disk Access)."
+                ),
                 success=False,
             )
         try:

@@ -21,6 +21,7 @@ from pathlib import Path
 from typing import Any, Dict, Iterator, List, Optional
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
+from openjarvis.connectors._fs import read_blocked
 from openjarvis.connectors._stubs import BaseConnector, Document, SyncStatus
 from openjarvis.core.registry import ConnectorRegistry
 from openjarvis.tools._stubs import ToolSpec
@@ -309,6 +310,16 @@ class AppleCalendarConnector(BaseConnector):
     ) -> Iterator[Document]:
         conn = _open_db(self._db_path)
         if conn is None:
+            # A blocked database (missing Full Disk Access) used to look like
+            # an empty calendar ("Synced — 0 items found"), which sent users
+            # hunting for missing events instead of missing permissions.
+            if read_blocked(self._db_path):
+                raise RuntimeError(
+                    f"Cannot open the Apple Calendar database at "
+                    f"{self._db_path}. Grant Full Disk Access to the program "
+                    "that runs OpenJarvis (System Settings → Privacy & "
+                    "Security → Full Disk Access), then sync again."
+                )
             return
 
         now = datetime.now(tz=timezone.utc)

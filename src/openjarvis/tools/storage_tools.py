@@ -11,6 +11,7 @@ from typing import Any
 
 from openjarvis.core.registry import ToolRegistry
 from openjarvis.core.types import ToolResult
+from openjarvis.tools._deps import default_memory_backend
 from openjarvis.tools._stubs import BaseTool, ToolSpec
 from openjarvis.tools.storage._stubs import MemoryBackend
 
@@ -47,6 +48,8 @@ class MemoryStoreTool(BaseTool):
         )
 
     def execute(self, **params: Any) -> ToolResult:
+        if self._backend is None:
+            self._backend = default_memory_backend()
         if self._backend is None:
             return ToolResult(
                 tool_name="memory_store",
@@ -110,6 +113,8 @@ class MemoryRetrieveTool(BaseTool):
         )
 
     def execute(self, **params: Any) -> ToolResult:
+        if self._backend is None:
+            self._backend = default_memory_backend()
         if self._backend is None:
             return ToolResult(
                 tool_name="memory_retrieve",
@@ -181,6 +186,8 @@ class MemorySearchTool(BaseTool):
         )
 
     def execute(self, **params: Any) -> ToolResult:
+        if self._backend is None:
+            self._backend = default_memory_backend()
         if self._backend is None:
             return ToolResult(
                 tool_name="memory_search",
@@ -258,6 +265,8 @@ class MemoryIndexTool(BaseTool):
         )
 
     def execute(self, **params: Any) -> ToolResult:
+        if self._backend is None:
+            self._backend = default_memory_backend()
         if self._backend is None:
             return ToolResult(
                 tool_name="memory_index",

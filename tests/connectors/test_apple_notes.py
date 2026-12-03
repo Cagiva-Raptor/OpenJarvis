@@ -109,6 +109,21 @@ def test_not_connected_missing_db() -> None:
     assert conn.is_connected() is False
 
 
+def test_blocked_database_reports_permissions(tmp_path: Path) -> None:
+    """A database the process may not read is an error, not an empty list."""
+    from openjarvis.connectors.apple_notes import AppleNotesConnector  # noqa: PLC0415
+
+    db = tmp_path / "NoteStore.sqlite"
+    db.write_bytes(b"")
+    db.chmod(0o000)
+    try:
+        connector = AppleNotesConnector(db_path=str(db))
+        with pytest.raises(RuntimeError, match="Full Disk Access"):
+            list(connector.sync())
+    finally:
+        db.chmod(0o600)
+
+
 # ---------------------------------------------------------------------------
 # Test 3 — sync yields 2 notes with correct source and doc_type
 # ---------------------------------------------------------------------------

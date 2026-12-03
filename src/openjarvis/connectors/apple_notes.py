@@ -31,6 +31,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Iterator, List, Optional
 
+from openjarvis.connectors._fs import read_blocked
 from openjarvis.connectors._stubs import BaseConnector, Document, SyncStatus
 from openjarvis.core.registry import ConnectorRegistry
 from openjarvis.tools._stubs import ToolSpec
@@ -168,7 +169,16 @@ class AppleNotesConnector(BaseConnector):
 
         try:
             conn = sqlite3.connect(f"file:{db_path}?mode=ro", uri=True)
-        except sqlite3.OperationalError:
+        except sqlite3.OperationalError as exc:
+            # A blocked database (missing Full Disk Access) used to look like
+            # an empty notes list, so surface the reason instead.
+            if read_blocked(self._db_path):
+                raise RuntimeError(
+                    f"Cannot open the Apple Notes database at {db_path}. "
+                    "Grant Full Disk Access to the program that runs "
+                    "OpenJarvis (System Settings → Privacy & Security → "
+                    "Full Disk Access), then sync again."
+                ) from exc
             return
 
         try:

@@ -56,6 +56,21 @@ def test_missing_database_is_an_empty_sync(tmp_path):
     assert list(connector.sync()) == []
 
 
+def test_blocked_database_reports_permissions(tmp_path):
+    """A database the process may not read is an error, not an empty calendar."""
+    import pytest  # noqa: PLC0415
+
+    db = tmp_path / "calendar.sqlite"
+    db.write_bytes(b"")
+    db.chmod(0o000)
+    try:
+        connector = AppleCalendarConnector(db_path=str(db))
+        with pytest.raises(RuntimeError, match="Full Disk Access"):
+            list(connector.sync())
+    finally:
+        db.chmod(0o600)
+
+
 def test_timezone_is_converted_before_display(tmp_path):
     db = tmp_path / "calendar.sqlite"
     conn = _make_calendar_db(db)

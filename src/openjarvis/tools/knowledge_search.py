@@ -12,6 +12,7 @@ from typing import TYPE_CHECKING, Any, Optional
 from openjarvis.connectors.store import KnowledgeStore
 from openjarvis.core.registry import ToolRegistry
 from openjarvis.core.types import ToolResult
+from openjarvis.tools._deps import default_knowledge_store
 from openjarvis.tools._stubs import BaseTool, ToolSpec
 
 if TYPE_CHECKING:
@@ -94,6 +95,15 @@ class KnowledgeSearchTool(BaseTool):
         )
 
     def execute(self, **params: Any) -> ToolResult:
+        if self._store is None and self._retriever is None:
+            store = default_knowledge_store()
+            if store is not None:
+                try:
+                    from openjarvis.connectors.retriever import TwoStageRetriever
+
+                    self._retriever = TwoStageRetriever(store)
+                except Exception:  # noqa: BLE001 - fall back to plain BM25
+                    self._store = store
         if self._store is None and self._retriever is None:
             return ToolResult(
                 tool_name="knowledge_search",

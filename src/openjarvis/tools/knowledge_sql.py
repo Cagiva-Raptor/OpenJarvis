@@ -13,6 +13,7 @@ from typing import Any, Optional
 from openjarvis.connectors.store import KnowledgeStore
 from openjarvis.core.registry import ToolRegistry
 from openjarvis.core.types import ToolResult
+from openjarvis.tools._deps import default_knowledge_store
 from openjarvis.tools._stubs import BaseTool, ToolSpec
 
 _MAX_ROWS = 50
@@ -77,6 +78,8 @@ class KnowledgeSQLTool(BaseTool):
         )
 
     def execute(self, **params: Any) -> ToolResult:
+        if self._store is None:
+            self._store = default_knowledge_store()
         if self._store is None:
             return ToolResult(
                 tool_name="knowledge_sql",

@@ -6,6 +6,7 @@ from typing import Any, Optional
 
 from openjarvis.core.registry import ToolRegistry
 from openjarvis.core.types import ToolResult
+from openjarvis.tools._deps import default_memory_backend
 from openjarvis.tools._stubs import BaseTool, ToolSpec
 from openjarvis.tools.storage._stubs import MemoryBackend
 from openjarvis.tools.storage.context import format_context
@@ -52,6 +53,8 @@ class RetrievalTool(BaseTool):
         )
 
     def execute(self, **params: Any) -> ToolResult:
+        if self._backend is None:
+            self._backend = default_memory_backend()
         if self._backend is None:
             return ToolResult(
                 tool_name="retrieval",
