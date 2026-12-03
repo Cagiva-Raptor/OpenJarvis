@@ -75,6 +75,25 @@ class DocumentMeta:
     line_count: int
 
 
+def _looks_binary(path: Path, sample_bytes: int = 8192) -> bool:
+    """Return True when *path* looks like binary content.
+
+    Reads one small sample: a NUL byte or a low share of printable bytes
+    means the file has no readable text, whatever its extension says.
+    """
+    try:
+        with path.open("rb") as handle:
+            head = handle.read(sample_bytes)
+    except OSError:
+        return True
+    if not head:
+        return False
+    if b"\x00" in head:
+        return True
+    printable = sum(1 for b in head if b in (9, 10, 13) or 32 <= b < 127)
+    return printable / len(head) < 0.75
+
+
 def detect_file_type(path: Path) -> str:
     """Map a file extension to one of: text, markdown, pdf, code."""
     suffix = path.suffix.lower()
@@ -229,7 +248,64 @@ def ingest_path(
             ".pyo",
             ".class",
             ".wasm",
+            # Disk images and installers — binary, no searchable text.
+            ".dmg",
+            ".iso",
+            ".pkg",
+            ".msi",
+            ".msix",
+            ".appx",
+            ".deb",
+            ".rpm",
+            ".apk",
+            ".img",
+            ".vhd",
+            ".vhdx",
+            ".qcow2",
+            ".ova",
+            ".vmdk",
+            # Fonts
+            ".ttf",
+            ".otf",
+            ".ttc",
+            ".woff",
+            ".woff2",
+            ".eot",
+            # Office formats are zipped XML; read as text they yield garbage.
+            ".doc",
+            ".docx",
+            ".xls",
+            ".xlsx",
+            ".ppt",
+            ".pptx",
+            ".ods",
+            ".odt",
+            ".odp",
+            # 3D models and camera sidecar files
+            ".stl",
+            ".3mf",
+            ".obj",
+            ".lrv",
+            ".thm",
+            # Databases, backups and partial downloads
+            ".db",
+            ".sqlite",
+            ".sqlite3",
+            ".mdb",
+            ".bak",
+            ".tmp",
+            ".swp",
+            ".part",
+            ".rar",
+            ".cab",
+            ".torrent",
         }:
+            continue
+
+        # Content sniff: catches binaries whose extension we don't know
+        # (Snapmaker projects, GIMP images, disk images, ...). PDFs are
+        # exempt: they are binary, but their text is extracted separately.
+        if detect_file_type(child) != "pdf" and _looks_binary(child):
             continue
 
         try:
