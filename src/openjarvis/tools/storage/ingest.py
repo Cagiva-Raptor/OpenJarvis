@@ -2,11 +2,14 @@
 
 from __future__ import annotations
 
+import logging
 from dataclasses import dataclass
 from pathlib import Path
 from typing import List, Optional, Tuple
 
 from openjarvis.tools.storage.chunking import Chunk, ChunkConfig, chunk_text
+
+logger = logging.getLogger(__name__)
 
 # Directories to skip when walking a tree
 _SKIP_DIRS = frozenset(
@@ -312,8 +315,10 @@ def ingest_path(
             text, _meta = read_document(child)
             chunks = chunk_text(text, source=str(child), config=config)
             all_chunks.extend(chunks)
-        except (ImportError, OSError):
-            # Skip files we can't read (e.g. PDF without pdfplumber)
+        except Exception as exc:  # noqa: BLE001
+            # One unreadable file (password-protected PDF, truncated image,
+            # missing decoder, ...) must never abort a whole directory run.
+            logger.warning("Skipping %s: %s", child, exc)
             continue
 
     return all_chunks
