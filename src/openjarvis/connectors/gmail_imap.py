@@ -81,25 +81,38 @@ def _decode_header(raw: object) -> str:
 
 
 def _extract_text_body(msg: email_lib.message.Message) -> str:
-    """Extract plain-text body from an email Message object."""
+    """Extract a readable plain-text body from an email Message object.
+
+    Prefers ``text/plain``. HTML-only mails are converted to text so no markup
+    ends up in the index or in answers.
+    """
     if msg.is_multipart():
         for part in msg.walk():
-            ct = part.get_content_type()
-            if ct == "text/plain":
+            if part.get_content_type() == "text/plain":
                 payload = part.get_payload(decode=True)
                 if payload:
                     return payload.decode("utf-8", errors="replace")
-        # Fallback: try text/html
         for part in msg.walk():
             if part.get_content_type() == "text/html":
                 payload = part.get_payload(decode=True)
                 if payload:
-                    return payload.decode("utf-8", errors="replace")
+                    return _html_to_text(payload.decode("utf-8", errors="replace"))
         return ""
     payload = msg.get_payload(decode=True)
-    if payload:
-        return payload.decode("utf-8", errors="replace")
-    return ""
+    if not payload:
+        return ""
+    text = payload.decode("utf-8", errors="replace")
+    if msg.get_content_type() == "text/html":
+        return _html_to_text(text)
+    return text
+
+
+def _html_to_text(html: str) -> str:
+    """Strip tags, scripts and styles; return whitespace-normalized text."""
+    from openjarvis.connectors.gmail import _html_to_text as _convert
+
+    return _convert(html)
+
 
 
 def _parse_date(msg: email_lib.message.Message) -> datetime:
