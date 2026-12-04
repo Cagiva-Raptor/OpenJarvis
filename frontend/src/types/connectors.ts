@@ -523,9 +523,9 @@ export const SOURCE_CATALOG: ConnectorMeta[] = [
     unitLabel: 'messages',
     steps: [
       {
-        label: 'Go to Meta for Developers → click "Create App" → choose "Business" type → fill in your app details and click "Create App"',
-        url: 'https://developers.facebook.com/apps/',
-        urlLabel: 'Open Meta Developer Portal',
+        label: 'Log in at Meta for Developers, open "My Apps" (top right) → click "Create App" → choose "Business" type → fill in your app details and click "Create App"',
+        url: 'https://developers.facebook.com/',
+        urlLabel: 'Open Meta for Developers',
       },
       {
         label: 'On the app dashboard, find "WhatsApp" and click "Set up". Follow the prompts to add a WhatsApp test number. Go to "API Setup" and copy the temporary access token',
