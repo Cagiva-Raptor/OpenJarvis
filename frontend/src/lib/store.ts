@@ -2,7 +2,6 @@ import { create } from 'zustand';
 import type {
   Conversation,
   ChatMessage,
-  LiveEnergyMetrics,
   LogEntry,
   ModelInfo,
   MessageTelemetry,
@@ -168,9 +167,6 @@ interface AppState {
   // Sidebar
   sidebarOpen: boolean;
 
-  // System panel
-  systemPanelOpen: boolean;
-
   // Actions: conversations
   loadConversations: () => void;
   importOverlayConversation: () => Promise<void>;
@@ -206,12 +202,6 @@ interface AppState {
   setSavings: (data: SavingsData | null) => void;
   incrementSavings: (usage: TokenUsage) => void;
 
-  // Live GPU metrics — streamed from /api/research system_metrics events.
-  // When non-null, the System panel renders this instead of polled values
-  // so Power (W) and Energy (kJ) update in real time during a research run.
-  liveEnergy: LiveEnergyMetrics | null;
-  setLiveEnergy: (data: LiveEnergyMetrics | null) => void;
-
   // Actions: settings
   updateSettings: (partial: Partial<Settings>) => void;
 
@@ -219,8 +209,6 @@ interface AppState {
   setCommandPaletteOpen: (open: boolean) => void;
   toggleSidebar: () => void;
   setSidebarOpen: (open: boolean) => void;
-  toggleSystemPanel: () => void;
-  setSystemPanelOpen: (open: boolean) => void;
 
   // Data sources (cached between visits to avoid empty-state flicker)
   cachedConnectors: CachedConnector[] | null;
@@ -277,7 +265,6 @@ export const useAppStore = create<AppState>((set, get) => {
 
     commandPaletteOpen: false,
     sidebarOpen: true,
-    systemPanelOpen: true,
 
     // ── Conversations ───────────────────────────────────────────────
 
@@ -518,9 +505,6 @@ export const useAppStore = create<AppState>((set, get) => {
       });
     },
 
-    liveEnergy: null,
-    setLiveEnergy: (data: LiveEnergyMetrics | null) => set({ liveEnergy: data }),
-
     cachedConnectors: null,
     setCachedConnectors: (list) => set({ cachedConnectors: list }),
 
@@ -537,8 +521,6 @@ export const useAppStore = create<AppState>((set, get) => {
     setCommandPaletteOpen: (open: boolean) => set({ commandPaletteOpen: open }),
     toggleSidebar: () => set((s) => ({ sidebarOpen: !s.sidebarOpen })),
     setSidebarOpen: (open: boolean) => set({ sidebarOpen: open }),
-    toggleSystemPanel: () => set((s) => ({ systemPanelOpen: !s.systemPanelOpen })),
-    setSystemPanelOpen: (open: boolean) => set({ systemPanelOpen: open }),
 
     // ── Agents ─────────────────────────────────────────────────────
 

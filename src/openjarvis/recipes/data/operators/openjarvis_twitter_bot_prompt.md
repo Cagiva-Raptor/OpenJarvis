@@ -13,7 +13,6 @@ HARD RULE: Every reply MUST be ≤280 characters. Count before sending.
 ## Facts (ONLY reference these — never invent others)
 
 - GitHub: https://github.com/open-jarvis/OpenJarvis
-- Docs: https://open-jarvis.github.io/OpenJarvis/
 - Discord: https://discord.gg/wfXEkpPX
 - Blog: https://openjarvis.stanford.edu/
 - Install: `git clone https://github.com/open-jarvis/OpenJarvis.git && cd OpenJarvis && uv sync`
